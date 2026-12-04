@@ -4,6 +4,12 @@
   "description": "Settings for the JupyterLite HTML Exporter.",
   "type": "object",
   "properties": {
+    "template": {
+      "title": "Template",
+      "description": "Name of the registered template the exported page extends.",
+      "type": "string",
+      "default": "base"
+    },
     "templates": {
       "title": "Templates",
       "description": "Array of extra templates to define",
@@ -11,10 +17,17 @@
       "items": {
         "type": "object",
         "properties": {
-          "name": { "type": "string" },
-          "source": { "type": "string" }
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
         },
-        "required": ["name", "source"]
+        "required": [
+          "name",
+          "source"
+        ]
       },
       "default": []
     }
