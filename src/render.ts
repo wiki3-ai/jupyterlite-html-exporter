@@ -23,11 +23,11 @@ import rLang from '@shikijs/langs/r';
 import pyLang from '@shikijs/langs/python';
 import jsLang from '@shikijs/langs/javascript';
 import bashLang from '@shikijs/langs/bash';
-import vitessLight from '@shikijs/themes/vitesse-light';
-import vitessDark from '@shikijs/themes/vitesse-dark';
+import lightPlus from '@shikijs/themes/light-plus';
 
 export type HighlighterConfig = {
-  themes: Record<string, string>;
+  /** One theme, matching the stylesheet the page carries. */
+  theme: string;
 };
 
 /**
@@ -35,13 +35,19 @@ export type HighlighterConfig = {
  * not capture, so that pages rendered by an older build can be recognised as
  * out of date.
  */
-export const RENDERER_VERSION = '0.2.0';
+export const RENDERER_VERSION = '0.3.1';
 
+/**
+ * One theme, because the page has one: JupyterLab's light stylesheet. Asking Shiki for a
+ * light *and* a dark palette would colour the code for a scheme the rest of the page is
+ * not drawn for, and would need CSS of our own to choose between them.
+ *
+ * Light+ is used because it is the closest of the bundled themes to the Pygments palette
+ * nbconvert's pages were highlighted with; the muted alternate that shipped with this
+ * extension made code look washed out next to the rest of the page.
+ */
 export const HIGHLIGHTER_CONFIG: HighlighterConfig = {
-  themes: {
-    light: 'vitesse-light',
-    dark: 'vitesse-dark'
-  }
+  theme: 'light-plus'
 };
 
 /**
@@ -75,7 +81,7 @@ export const PLAIN_LANGUAGE = 'text';
  */
 export function createHighlighter(): HighlighterCore {
   return createHighlighterCoreSync({
-    themes: [vitessDark, vitessLight],
+    themes: [lightPlus],
     langs: [rLang, pyLang, bashLang, jsLang],
     engine: createJavaScriptRegexEngine()
   });

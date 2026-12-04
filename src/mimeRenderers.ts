@@ -23,7 +23,34 @@ export class MIMERendererFactories implements IMIMERendererFactories {
     }
   }
 
+  /**
+   * The renderer for a bundle, with the MIME type it was chosen for.
+   *
+   * The type matters as much as the renderer: it decides which class the output is
+   * given, and therefore which of JupyterLab's styles apply to it.
+   */
+  createPreferred(
+    mimeTypes: string[]
+  ): { mimeType: string; renderer: IMIMERenderer } | undefined {
+    const chosen = this.preferred(mimeTypes);
+    if (chosen === undefined) return undefined;
+    return {
+      mimeType: chosen.mimeType,
+      renderer: chosen.factory.factory(chosen.mimeType)
+    };
+  }
+
   createPreferredRenderer(mimeTypes: string[]): IMIMERenderer | undefined {
+    const chosen = this.preferred(mimeTypes);
+    return chosen === undefined
+      ? undefined
+      : chosen.factory.factory(chosen.mimeType);
+  }
+
+  /** Which MIME type wins, and which factory will render it. */
+  private preferred(
+    mimeTypes: string[]
+  ): { mimeType: string; factory: IMIMERendererFactory } | undefined {
     // First, rank the MIME types
     let bestRank = -1;
     let bestMimeType = undefined;
@@ -57,7 +84,9 @@ export class MIMERendererFactories implements IMIMERendererFactories {
       }
     }
     console.debug('Creating', bestFactory, 'for', bestMimeType);
-    return bestFactory!.factory(bestMimeType);
+    return bestFactory === undefined
+      ? undefined
+      : { mimeType: bestMimeType, factory: bestFactory };
   }
 
   getFactories() {

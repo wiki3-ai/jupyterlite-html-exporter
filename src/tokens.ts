@@ -31,6 +31,13 @@ export interface IMIMERendererFactories {
   createPreferredRenderer(mimeTypes: string[]): IMIMERenderer | undefined;
 
   /**
+   * The renderer for a bundle, with the MIME type that won.
+   */
+  createPreferred(
+    mimeTypes: string[]
+  ): { mimeType: string; renderer: IMIMERenderer } | undefined;
+
+  /**
    * Get all registered export formats.
    *
    * @returns A map of format names to their MIME types

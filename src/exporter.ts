@@ -25,7 +25,6 @@ import {
   type HighlighterConfig
 } from './render';
 import defaultTemplate from './template.html.j2';
-import { PAGE_STYLE } from './style';
 
 namespace Private {
   /**
@@ -45,6 +44,41 @@ namespace Private {
 
     return result;
   }
+  /**
+   * Wrap one output in the classes JupyterLab gives it, so the theme styles it.
+   */
+  function wrapOutput(mimeType: string, html: string, stderr = false): string {
+    const base = 'jp-OutputArea-output';
+    if (mimeType === 'text/html') {
+      return `<div class="jp-RenderedHTMLCommon ${base}" data-mime-type="text/html">${html}</div>`;
+    }
+    if (mimeType.startsWith('image/')) {
+      return `<div class="jp-RenderedImage ${base}" data-mime-type="${mimeType}">${html}</div>`;
+    }
+    if (mimeType === 'application/vnd.jupyter.error') {
+      return `<div class="jp-RenderedText ${base} stream-error" data-mime-type="application/vnd.jupyter.error"><pre>${html}</pre></div>`;
+    }
+    if (mimeType === 'application/vnd.jupyter.stream') {
+      const name = stderr ? 'stream-stderr' : 'stream-stdout';
+      return `<div class="jp-RenderedText ${base} ${name}" data-mime-type="application/vnd.jupyter.stream"><pre>${html}</pre></div>`;
+    }
+    return `<div class="jp-RenderedText ${base}" data-mime-type="text/plain"><pre>${html}</pre></div>`;
+  }
+
+  /**
+   * The theme a file carries with it. Fetched from the site that renders it; when that
+   * is not available the page is unstyled rather than broken.
+   */
+  let themePromise: Promise<string> | null = null;
+  function defaultThemeStyle(): Promise<string> {
+    if (!themePromise) {
+      themePromise = fetch('/static/notebook-theme.css', { cache: 'force-cache' })
+        .then((response) => (response.ok ? response.text() : ''))
+        .catch(() => '');
+    }
+    return themePromise;
+  }
+
   export async function renderNotebook(
     notebook: INotebookContent,
     settings: IHTMLExportSettings,
@@ -107,27 +141,32 @@ namespace Private {
       const output = mapToObject(_output) as IOutput;
 
       if (isExecuteResult(output) || isDisplayData(output)) {
-        const renderer = mimeRendererFactories.createPreferredRenderer(
+        const preferred = mimeRendererFactories.createPreferred(
           Object.keys(output.data)
         );
-        if (renderer === undefined) {
+        if (preferred === undefined) {
           // An output we cannot render must not take the whole page with it.
           const plain = output.data['text/plain'];
           return plain === undefined
             ? ''
-            : `<pre class="output-plain">${escapeHtml(
-                ensureString(plain as any)
-              )}</pre>`;
+            : wrapOutput('text/plain', escapeHtml(ensureString(plain as any)));
         }
-        return renderer(output.data, output.metadata);
+        return wrapOutput(
+          preferred.mimeType,
+          preferred.renderer(output.data, output.metadata)
+        );
       } else if (isError(output)) {
         const rawTraceback = output.traceback.join('\n');
         // There is no bundled ANSI grammar, so the traceback is escaped as-is
         // rather than highlighted.
-        return `<pre class="output-error stream-error">${escapeHtml(rawTraceback)}</pre>`;
+        return wrapOutput('application/vnd.jupyter.error', escapeHtml(rawTraceback), true);
       } else if (isStream(output)) {
         const stream = ensureString(output.text);
-        return `<pre class="output-stream stream-${output.name}">${sanitizeHtml(stream)}</pre>`;
+        return wrapOutput(
+          'application/vnd.jupyter.stream',
+          sanitizeHtml(stream),
+          output.name === 'stderr'
+        );
       }
       // Unknown output types (e.g. update_display_data) are skipped.
       return '';
@@ -149,10 +188,18 @@ namespace Private {
     for (const [name, source] of templates.entries()) {
       env.addTemplate(name, source);
     }
+    // The page is styled by JupyterLab's own stylesheet. A site can link it (the file is
+    // served from the same origin); a file has to carry it, so it is fetched and inlined.
+    const themeHref = String(variables.theme_href ?? '');
+    const themeStyle = themeHref
+      ? ''
+      : String(variables.theme_style ?? (await defaultThemeStyle()));
+
     return env.renderTemplate('index', {
       page_title: notebookTitle(notebook),
       notebook,
-      page_style: PAGE_STYLE,
+      theme_href: themeHref,
+      theme_style: themeStyle,
       ...variables
     });
   }

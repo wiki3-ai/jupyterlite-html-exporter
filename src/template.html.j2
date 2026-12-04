@@ -6,56 +6,70 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {% block title %}<title>{{ page_title }}</title>{% endblock %}
 {% block style %}
-<style>
-{{ page_style }}
-</style>
+{% if theme_href %}<link rel="stylesheet" href="{{ theme_href }}">{% else %}<style>{{ theme_style }}</style>{% endif %}
 {% endblock %}
 {% block extra_head %}{% endblock %}
 </head>
 {% endblock %}
 
+{# The markup is JupyterLab's own: the class names the editor and nbconvert use, so the
+   theme's stylesheet applies as it is, with nothing written here to translate it. #}
 {% block body %}
-<body>
+<body class="jp-Notebook">
 {% block before_notebook %}{% endblock %}
-<div class="notebook">
+<main class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 {% for cell in notebook.cells or [] %}
 {% block cell %}
-<div class="cell cell-{{ cell.cell_type }}">
 {% if cell.cell_type == "code" %}
 {% block code_cell %}
-<div class="input-area">
-<span class="execution-count">In [{{ cell.execution_count or " "}}]</span>
-<div class="input-source">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [{{ cell.execution_count or " " }}]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
 {{ cell.source | ensure_str | render_code }}
 </div>
 </div>
+</div>
+</div>
 {% if cell.outputs %}
-<div class="output-area">
-<span class="execution-count">Out [{{ cell.execution_count or " "}}]</span>
-
-<div class="output-collection">
+<div class="jp-Cell-outputWrapper">
+<div class="jp-OutputArea jp-Cell-outputArea">
 {% for output in cell.outputs %}
-<div class="output">{{ output | render_output }}</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+{{ output | render_output }}
+</div>
 {% endfor %}
 </div>
 </div>
 {% endif %}
+</div>
 {% endblock %}
 {% elif cell.cell_type == "markdown" %}
 {% block markdown_cell %}
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 {{ cell.source | ensure_str | render_markdown }}
+</div>
+</div>
+</div>
 {% endblock %}
 {% elif cell.cell_type == "raw" %}
 {% block raw_cell %}
-{{ cell.source | ensure_str }}
+<div class="jp-Cell jp-RawCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-RawOutput">{{ cell.source | ensure_str }}</div>
+</div>
+</div>
 {% endblock %}
 {% endif %}
-</div>
 {% endblock %}
 {% endfor %}
-</div>
+</main>
 {% block after_notebook %}{% endblock %}
 </body>
 {% endblock %}
 </html>
-

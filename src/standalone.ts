@@ -7,7 +7,6 @@
  * drift apart.
  */
 export { renderNotebook } from './exporter';
-export { PAGE_STYLE } from './style';
 export {
   createHighlighter,
   createMarkdownProcessor,
