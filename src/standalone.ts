@@ -6,7 +6,7 @@
  * `renderNotebook` so that a downloaded page and a published page cannot
  * drift apart.
  */
-export { renderNotebook } from './exporter';
+export { renderNotebook, renderTemplate } from './exporter';
 export {
   createHighlighter,
   createMarkdownProcessor,

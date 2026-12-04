@@ -232,6 +232,22 @@ namespace Private {
 }
 
 /**
+ * Render a template with the templating engine the exporter already uses.
+ *
+ * A page's markup belongs in a template, not in the bundle that calls this, so the site
+ * keeps its index page and its toolbar as templates and only hands over the data.
+ */
+export async function renderTemplate(
+  source: string,
+  context: Record<string, unknown> = {}
+): Promise<string> {
+  await init();
+  const env = new Environment();
+  env.addTemplate('page', source);
+  return env.renderTemplate('page', context);
+}
+
+/**
  * Render a notebook to a standalone HTML document.
  *
  * Exposed so that other frontends (for example a site publisher) can produce
