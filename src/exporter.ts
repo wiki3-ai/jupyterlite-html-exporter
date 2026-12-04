@@ -26,6 +26,11 @@ import {
 } from './render';
 import defaultTemplate from './template.html.j2';
 
+export interface Stylesheet {
+  href: string;
+  media?: string;
+}
+
 namespace Private {
   /**
    * Convert from a recursive Map structure to plain JS objects
@@ -65,18 +70,35 @@ namespace Private {
     return `<div class="jp-RenderedText ${base}" data-mime-type="text/plain"><pre>${html}</pre></div>`;
   }
 
-  /**
-   * The theme a file carries with it. Fetched from the site that renders it; when that
-   * is not available the page is unstyled rather than broken.
-   */
-  let themePromise: Promise<string> | null = null;
-  function defaultThemeStyle(): Promise<string> {
-    if (!themePromise) {
-      themePromise = fetch('/static/notebook-theme.css', { cache: 'force-cache' })
-        .then((response) => (response.ok ? response.text() : ''))
-        .catch(() => '');
+  /** Where the app's own stylesheets live. */
+  const DEFAULT_STYLESHEETS: Stylesheet[] = [
+    { href: '/static/jupyterlab-pygments.css', media: '' },
+    { href: '/static/jupyterlab.css', media: '' },
+    {
+      href: '/build/themes/@jupyterlab/theme-light-extension/index.css',
+      media: '(prefers-color-scheme: light), (prefers-color-scheme: no-preference)'
+    },
+    {
+      href: '/build/themes/@jupyterlab/theme-dark-extension/index.css',
+      media: '(prefers-color-scheme: dark)'
     }
-    return themePromise;
+  ];
+
+  /**
+   * The stylesheets a file carries with it, fetched from the site that renders it. When
+   * they cannot be fetched the page is unstyled rather than broken.
+   */
+  async function inlineStylesheets(
+    sheets: Stylesheet[]
+  ): Promise<{ media: string; css: string }[]> {
+    return Promise.all(
+      sheets.map(async sheet => ({
+        media: sheet.media ?? '',
+        css: await fetch(sheet.href, { cache: 'force-cache' })
+          .then(response => (response.ok ? response.text() : ''))
+          .catch(() => '')
+      }))
+    );
   }
 
   export async function renderNotebook(
@@ -188,18 +210,22 @@ namespace Private {
     for (const [name, source] of templates.entries()) {
       env.addTemplate(name, source);
     }
-    // The page is styled by JupyterLab's own stylesheet. A site can link it (the file is
-    // served from the same origin); a file has to carry it, so it is fetched and inlined.
-    const themeHref = String(variables.theme_href ?? '');
-    const themeStyle = themeHref
-      ? ''
-      : String(variables.theme_style ?? (await defaultThemeStyle()));
+    // A page is styled by JupyterLab's own stylesheets. A site links them (they are served
+    // from the same origin); a file has to carry them, so they are fetched and inlined --
+    // with the same media queries, so it still follows the reader's colour scheme.
+    const stylesheets = Array.isArray(variables.stylesheets)
+      ? (variables.stylesheets as Stylesheet[])
+      : [];
+    const inlineStyles = stylesheets.length
+      ? []
+      : await inlineStylesheets(DEFAULT_STYLESHEETS);
 
     return env.renderTemplate('index', {
       page_title: notebookTitle(notebook),
       notebook,
-      theme_href: themeHref,
-      theme_style: themeStyle,
+      content_class: String(variables.content_class ?? 'jp-Notebook'),
+      stylesheets,
+      inline_styles: inlineStyles,
       ...variables
     });
   }

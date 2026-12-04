@@ -23,7 +23,7 @@ import rLang from '@shikijs/langs/r';
 import pyLang from '@shikijs/langs/python';
 import jsLang from '@shikijs/langs/javascript';
 import bashLang from '@shikijs/langs/bash';
-import lightPlus from '@shikijs/themes/light-plus';
+import lightPlusTheme from '@shikijs/themes/light-plus';
 
 export type HighlighterConfig = {
   /** One theme, matching the stylesheet the page carries. */
@@ -35,19 +35,29 @@ export type HighlighterConfig = {
  * not capture, so that pages rendered by an older build can be recognised as
  * out of date.
  */
-export const RENDERER_VERSION = '0.3.1';
+export const RENDERER_VERSION = '0.4.0';
+
+/**
+ * Light+, with no background of its own.
+ *
+ * Light+ is the closest bundled palette to the Pygments one nbconvert highlighted with.
+ * Its background is dropped because the code block sits in a cell that already has the
+ * theme's fill: painting white over it made every code cell a lighter rectangle than the
+ * cell it is in.
+ */
+const PAGE_THEME = {
+  ...lightPlusTheme,
+  name: 'light-plus-page',
+  colors: { ...lightPlusTheme.colors, 'editor.background': 'transparent' }
+};
 
 /**
  * One theme, because the page has one: JupyterLab's light stylesheet. Asking Shiki for a
  * light *and* a dark palette would colour the code for a scheme the rest of the page is
  * not drawn for, and would need CSS of our own to choose between them.
- *
- * Light+ is used because it is the closest of the bundled themes to the Pygments palette
- * nbconvert's pages were highlighted with; the muted alternate that shipped with this
- * extension made code look washed out next to the rest of the page.
  */
 export const HIGHLIGHTER_CONFIG: HighlighterConfig = {
-  theme: 'light-plus'
+  theme: PAGE_THEME.name
 };
 
 /**
@@ -81,7 +91,7 @@ export const PLAIN_LANGUAGE = 'text';
  */
 export function createHighlighter(): HighlighterCore {
   return createHighlighterCoreSync({
-    themes: [lightPlus],
+    themes: [PAGE_THEME],
     langs: [rLang, pyLang, bashLang, jsLang],
     engine: createJavaScriptRegexEngine()
   });

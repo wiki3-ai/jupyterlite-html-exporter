@@ -6,7 +6,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {% block title %}<title>{{ page_title }}</title>{% endblock %}
 {% block style %}
-{% if theme_href %}<link rel="stylesheet" href="{{ theme_href }}">{% else %}<style>{{ theme_style }}</style>{% endif %}
+{% if stylesheets %}
+{% for sheet in stylesheets %}<link rel="stylesheet" href="{{ sheet.href }}"{% if sheet.media %} media="{{ sheet.media }}"{% endif %}>
+{% endfor %}
+{% else %}
+{% for sheet in inline_styles %}<style{% if sheet.media %} media="{{ sheet.media }}"{% endif %}>{{ sheet.css }}</style>
+{% endfor %}
+{% endif %}
 {% endblock %}
 {% block extra_head %}{% endblock %}
 </head>
@@ -15,26 +21,28 @@
 {# The markup is JupyterLab's own: the class names the editor and nbconvert use, so the
    theme's stylesheet applies as it is, with nothing written here to translate it. #}
 {% block body %}
-<body class="jp-Notebook">
+<body class="jp-mod-light" data-jp-theme-light="true" data-jp-theme-name="JupyterLite Light">
 {% block before_notebook %}{% endblock %}
-<main class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
+<main class="{{ content_class }}">
 {% for cell in notebook.cells or [] %}
 {% block cell %}
 {% if cell.cell_type == "code" %}
 {% block code_cell %}
 <div class="jp-Cell jp-CodeCell jp-Notebook-cell">
-<div class="jp-Cell-inputWrapper">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser"></div>
 <div class="jp-InputArea jp-Cell-inputArea">
 <div class="jp-InputPrompt jp-InputArea-prompt">In [{{ cell.execution_count or " " }}]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-{{ cell.source | ensure_str | render_code }}
+<div class="highlight">{{ cell.source | ensure_str | render_code }}</div>
 </div>
 </div>
 </div>
 </div>
 {% if cell.outputs %}
 <div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser"></div>
 <div class="jp-OutputArea jp-Cell-outputArea">
 {% for output in cell.outputs %}
 <div class="jp-OutputArea-child">
@@ -50,9 +58,12 @@
 {% elif cell.cell_type == "markdown" %}
 {% block markdown_cell %}
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell">
-<div class="jp-Cell-inputWrapper">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser"></div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt"></div>
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 {{ cell.source | ensure_str | render_markdown }}
+</div>
 </div>
 </div>
 </div>
